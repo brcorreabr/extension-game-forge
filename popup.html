@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font: 13px system-ui, sans-serif; width: 270px; margin: 0; padding: 12px; background: #1b1830; color: #e8e4ff; }
+    h1 { font-size: 14px; margin: 0 0 10px; color: #ffd84a; }
+    h2 { font-size: 12px; margin: 14px 0 4px; color: #c77dff; text-transform: uppercase; letter-spacing: .05em; }
+    label { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; gap: 8px; }
+    input[type=number] { width: 60px; background: #2a2645; color: inherit; border: 1px solid #4a4470; padding: 3px; }
+    button { width: 100%; margin-top: 8px; padding: 7px; background: #ffd84a; border: 0; font-weight: 600; cursor: pointer; }
+    button.ghost { background: transparent; color: #b9b3dc; border: 1px solid #4a4470; font-weight: 400; }
+    .info { font-size: 12px; color: #b9b3dc; margin-top: 6px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <h1>Game Forge Helper</h1>
+
+  <section id="setup" hidden>
+    <div class="info" id="setupInfo">Abra a página do personagem do jogo nesta aba e clique abaixo.</div>
+    <button id="useSite">Usar o site desta aba</button>
+  </section>
+
+  <section id="main" hidden>
+    <div class="info" id="account" style="color:#7dffb0;font-weight:600"></div>
+
+    <h2>Forja</h2>
+    <label>Ativado <input type="checkbox" id="enabled"></label>
+    <label>Forjar quando livre ≤ (%) <input type="number" id="freeThresholdPct" min="1" max="99"></label>
+    <label>Verificar a cada (s) <input type="number" id="intervalSec" min="5"></label>
+    <label>Espera entre fusões (s) <input type="number" id="cooldownSec" min="10"></label>
+    <button id="runNow">Forjar agora</button>
+    <div class="info" id="bag"></div>
+    <div class="info" id="status"></div>
+
+    <h2>Gemas</h2>
+    <label>Ativado <input type="checkbox" id="gemsEnabled"></label>
+    <label>Upar todas a cada (min) <input type="number" id="gemsIntervalMin" min="1"></label>
+    <button id="runGemsNow">Upar gemas agora</button>
+    <div class="info" id="gemsStatus"></div>
+  </section>
+
+  <div class="info" id="msg"></div>
+  <button id="changeSite" class="ghost" hidden>Trocar site do jogo</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Game Forge Helper",
+  "version": "1.1.0",
+  "description": "Monitora a mochila do jogo, usa o Fundir tudo quando ela enche e upa as gemas periodicamente.",
+  "permissions": ["storage", "notifications", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Game Forge Helper",
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}
