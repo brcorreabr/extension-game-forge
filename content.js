@@ -2,11 +2,11 @@
 //
 // 1) Forja: lê "Mochila X/Y" nas abas da página do personagem. Quando o espaço
 //    livre fica <= limite (padrão 10%), abre a aba Forja, garante
-//    "Só o que já dá para forjar" e "Incluir itens Épicos", clica em
-//    "Fundir tudo", confirma e fecha as modais. Se o espaço continuar baixo,
-//    avisa por notificação do navegador.
+//    "Só o que já dá para forjar", ajusta "Incluir itens Épicos" conforme a
+//    opção da conta, clica em "Fundir tudo", confirma e fecha as modais. Se o
+//    espaço continuar baixo, avisa por notificação do navegador.
 // 2) Gemas: a cada N minutos (padrão 15), abre "Gemas e Sigilos" → "Gemas",
-//    garante "Incluir gemas Supremas" no "Configurar o Upar todas", clica em
+//    ajusta "Incluir gemas Supremas" conforme a opção da conta, clica em
 //    "Upar todas as gemas", confirma e fecha as modais.
 
 (() => {
@@ -19,8 +19,10 @@
     freeThresholdPct: 10, // forja quando espaço livre <= este %
     intervalSec: 15,      // intervalo entre verificações da mochila
     cooldownSec: 120,     // espera mínima entre duas fusões
+    includeEpics: false,  // fundir Épicos pode falhar e perder itens e ouro
     gemsEnabled: true,
     gemsIntervalMin: 15,  // intervalo do "Upar todas as gemas"
+    includeSupremes: false, // forjar Supremas pode falhar e perder gemas e ouro
   };
 
   let cfg = { ...DEFAULTS };
@@ -119,22 +121,27 @@
     }
   }
 
-  // Abre a modal de configuração pela engrenagem e garante que o toggle
-  // cujo texto contém `optionText` esteja ligado.
-  async function ensureToggleInConfig(gear, labelStart, optionText) {
+  // Abre a modal de configuração pela engrenagem e deixa o toggle cujo texto
+  // contém `optionText` ligado ou desligado, conforme `wanted`. Se não conseguir,
+  // lança erro para a rotina parar antes de fundir com a opção errada.
+  async function setToggleInConfig(gear, labelStart, optionText, wanted) {
     gear.click();
     const dlg = await waitFor(() => openDialogs().find((d) => dialogLabel(d).startsWith(norm(labelStart))));
     if (!dlg) throw new Error(`Modal "${labelStart}" não abriu`);
-    const label = [...dlg.querySelectorAll('label')].find((l) => norm(l.textContent).includes(norm(optionText)));
-    const input = label && label.querySelector('input[type="checkbox"]');
+    const findInput = () => {
+      const label = [...dlg.querySelectorAll('label')].find((l) => norm(l.textContent).includes(norm(optionText)));
+      return label && label.querySelector('input[type="checkbox"]');
+    };
+    const input = findInput();
     if (!input) throw new Error(`Opção "${optionText}" não encontrada`);
-    if (!input.checked) {
+    if (input.checked !== wanted) {
       input.click();
       await sleep(300);
     }
-    const ok = input.checked;
+    const current = findInput(); // o jogo pode recriar o elemento após o clique
+    const ok = !!current && current.checked === wanted;
     await closeAllDialogs();
-    if (!ok) throw new Error(`Não consegui ativar "${optionText}"`);
+    if (!ok) throw new Error(`Não consegui ${wanted ? 'ativar' : 'desativar'} "${optionText}"`);
   }
 
   async function withLock(fn) {
@@ -216,7 +223,7 @@
       await ensureForgeReadyOnly();
       const gear = document.querySelector('.fuse-all-wrap .fa-gear');
       if (!gear) throw new Error('Botão de configuração do Fundir tudo não encontrado');
-      await ensureToggleInConfig(gear, 'Fundir tudo: configuração', 'Incluir itens Épicos');
+      await setToggleInConfig(gear, 'Fundir tudo: configuração', 'Incluir itens Épicos', cfg.includeEpics);
       const fused = await clickFuseAll();
 
       await sleep(1500);
@@ -260,7 +267,7 @@
 
       const gear = await waitFor(() => document.querySelector('.gem-gear'));
       if (!gear) throw new Error('Configuração do "Upar todas" não encontrada');
-      await ensureToggleInConfig(gear, 'Upar todas as gemas: configuração', 'Incluir gemas Supremas');
+      await setToggleInConfig(gear, 'Upar todas as gemas: configuração', 'Incluir gemas Supremas', cfg.includeSupremes);
 
       const upBtn = await waitFor(() =>
         [...gear.parentElement.querySelectorAll('button')].find((b) => norm(b.textContent).startsWith('upar todas as gemas'))
