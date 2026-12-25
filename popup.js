@@ -6,8 +6,10 @@ const DEFAULTS = {
   freeThresholdPct: 10,
   intervalSec: 15,
   cooldownSec: 120,
+  includeEpics: false,
   gemsEnabled: true,
   gemsIntervalMin: 15,
+  includeSupremes: false,
 };
 const $ = (id) => document.getElementById(id);
 let account = null;
