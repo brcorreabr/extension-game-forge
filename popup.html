@@ -30,6 +30,7 @@
     <label>Forjar quando livre ≤ (%) <input type="number" id="freeThresholdPct" min="1" max="99"></label>
     <label>Verificar a cada (s) <input type="number" id="intervalSec" min="5"></label>
     <label>Espera entre fusões (s) <input type="number" id="cooldownSec" min="10"></label>
+    <label title="A fusão de Épicos pode falhar: você perde os itens e o ouro.">Incluir itens Épicos (risco de perda) <input type="checkbox" id="includeEpics"></label>
     <button id="runNow">Forjar agora</button>
     <div class="info" id="bag"></div>
     <div class="info" id="status"></div>
@@ -37,6 +38,7 @@
     <h2>Gemas</h2>
     <label>Ativado <input type="checkbox" id="gemsEnabled"></label>
     <label>Upar todas a cada (min) <input type="number" id="gemsIntervalMin" min="1"></label>
+    <label title="Forjar Supremas pode falhar: você perde as gemas e o ouro.">Incluir gemas Supremas (risco de perda) <input type="checkbox" id="includeSupremes"></label>
     <button id="runGemsNow">Upar gemas agora</button>
     <div class="info" id="gemsStatus"></div>
   </section>
