@@ -10,6 +10,15 @@ const DEFAULTS = {
   gemsEnabled: true,
   gemsIntervalMin: 15,
   includeSupremes: false,
+  recycleEnabled: false,
+  recycleMaxLevel: 250,
+  recycleIntervalMin: 30,
+  recycleComum: true,
+  recycleIncomum: true,
+  recycleRaro: true,
+  recycleEpico: false,
+  recycleLendario: false,
+  recycleImortal: false,
 };
 const $ = (id) => document.getElementById(id);
 let account = null;
@@ -62,10 +71,21 @@ $('changeSite').addEventListener('click', async () => {
 
 function showStatus() {
   if (!account) return;
-  chrome.storage.local.get([K('status'), K('gemsStatus')], (s) => {
+  chrome.storage.local.get([K('status'), K('gemsStatus'), K('recycleStatus'), K('recyclePreview')], (s) => {
     const fmt = (st) => `${new Date(st.at).toLocaleTimeString()} — ${st.text}`;
     $('status').textContent = s[K('status')] ? fmt(s[K('status')]) : '';
     $('gemsStatus').textContent = s[K('gemsStatus')] ? fmt(s[K('gemsStatus')]) : '';
+    $('recycleStatus').textContent = s[K('recycleStatus')] ? fmt(s[K('recycleStatus')]) : '';
+    // Lista da última simulação (o que seria reciclado)
+    const prev = s[K('recyclePreview')];
+    const list = $('recyclePreview');
+    list.textContent = '';
+    for (const line of (prev && prev.items) || []) {
+      const li = document.createElement('li');
+      li.textContent = line;
+      list.appendChild(li);
+    }
+    list.hidden = !list.children.length;
   });
 }
 
@@ -103,6 +123,20 @@ function bindRun(btnId, type, outId) {
 }
 bindRun('runNow', 'runNow', 'status');
 bindRun('runGemsNow', 'runGemsNow', 'gemsStatus');
+bindRun('recycleSimulate', 'recyclePreview', 'recycleStatus');
+
+// Reciclar é irreversível: pede confirmação no próprio popup.
+$('runRecycleNow').addEventListener('click', () => {
+  if (!tab) return;
+  const ok = confirm(
+    `Reciclar agora todos os itens com nível abaixo de ${$('recycleMaxLevel').value} das raridades marcadas? Não dá para desfazer.`
+  );
+  if (!ok) return;
+  chrome.tabs.sendMessage(tab.id, { type: 'runRecycleNow' }, (r) => {
+    if (chrome.runtime.lastError || !r) $('recycleStatus').textContent = 'Recarregue a página do jogo.';
+    else if (!r.ok) $('recycleStatus').textContent = r.error;
+  });
+});
 
 // ---------- inicialização ----------
 

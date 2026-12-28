@@ -12,6 +12,9 @@
     button.ghost { background: transparent; color: #b9b3dc; border: 1px solid #4a4470; font-weight: 400; }
     .info { font-size: 12px; color: #b9b3dc; margin-top: 6px; }
     [hidden] { display: none !important; }
+    .rarities { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+    .rarities label { margin: 4px 0; }
+    .preview { max-height: 160px; overflow: auto; padding-left: 20px; margin: 6px 0 0; }
   </style>
 </head>
 <body>
@@ -41,6 +44,24 @@
     <label title="Forjar Supremas pode falhar: você perde as gemas e o ouro.">Incluir gemas Supremas (risco de perda) <input type="checkbox" id="includeSupremes"></label>
     <button id="runGemsNow">Upar gemas agora</button>
     <div class="info" id="gemsStatus"></div>
+
+    <h2>Reciclar</h2>
+    <label title="Destrói itens na Alquimia. Não dá para desfazer.">Ativado <input type="checkbox" id="recycleEnabled"></label>
+    <label>Reciclar nível abaixo de <input type="number" id="recycleMaxLevel" min="1"></label>
+    <label>Reciclar a cada (min) <input type="number" id="recycleIntervalMin" min="1"></label>
+    <div class="info">Raridades (favoritos, equipados e itens com gemas nunca entram):</div>
+    <div class="rarities">
+      <label>Comum <input type="checkbox" id="recycleComum"></label>
+      <label>Incomum <input type="checkbox" id="recycleIncomum"></label>
+      <label>Raro <input type="checkbox" id="recycleRaro"></label>
+      <label>Épico <input type="checkbox" id="recycleEpico"></label>
+      <label>Lendário <input type="checkbox" id="recycleLendario"></label>
+      <label>Imortal <input type="checkbox" id="recycleImortal"></label>
+    </div>
+    <button id="recycleSimulate" class="ghost">Simular (só lista)</button>
+    <button id="runRecycleNow">Reciclar agora</button>
+    <div class="info" id="recycleStatus"></div>
+    <ol class="info preview" id="recyclePreview" hidden></ol>
   </section>
 
   <div class="info" id="msg"></div>
