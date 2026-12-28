@@ -8,6 +8,9 @@
 // 2) Gemas: a cada N minutos (padrão 15), abre "Gemas e Sigilos" → "Gemas",
 //    ajusta "Incluir gemas Supremas" conforme a opção da conta, clica em
 //    "Upar todas as gemas", confirma e fecha as modais.
+// 3) Reciclar: a cada N minutos (padrão 30), abre "Alquimia" → "Reciclar" e,
+//    para cada peça e raridade marcada, destrói os itens com nível abaixo do
+//    limite (padrão 250). Favoritos, equipados e itens com gemas nunca entram.
 
 (() => {
   // Pode ser injetado de novo (registro + executeScript): roda uma vez por página.
@@ -23,13 +26,35 @@
     gemsEnabled: true,
     gemsIntervalMin: 15,  // intervalo do "Upar todas as gemas"
     includeSupremes: false, // forjar Supremas pode falhar e perder gemas e ouro
+    recycleEnabled: false,  // destruir itens é irreversível: vem desligado
+    recycleMaxLevel: 250,   // recicla itens com nível MENOR que este
+    recycleIntervalMin: 30, // intervalo da reciclagem
+    // Raridades que podem ser recicladas (as demais nunca são tocadas)
+    recycleComum: true,
+    recycleIncomum: true,
+    recycleRaro: true,
+    recycleEpico: false,
+    recycleLendario: false,
+    recycleImortal: false,
   };
+
+  // Raridade exibida no jogo → chave da config. Raridade fora desta lista nunca é reciclada.
+  const RECYCLE_RARITIES = {
+    comum: 'recycleComum',
+    incomum: 'recycleIncomum',
+    raro: 'recycleRaro',
+    epico: 'recycleEpico',
+    lendario: 'recycleLendario',
+    imortal: 'recycleImortal',
+  };
+  const RECYCLE_PIECES = ['Arma', 'Elmo', 'Armadura', 'Anel'];
 
   let cfg = { ...DEFAULTS };
   let running = false; // trava compartilhada: só uma rotina por vez
   let lastRunAt = 0;
   let notifiedLowSpace = false;
   let lastGemsRunAt = 0; // persistido por conta em chrome.storage.local
+  let lastRecycleRunAt = 0; // persistido por conta em chrome.storage.local
   let timer = null;
   let account = null; // login da conta desta aba
 
@@ -314,6 +339,131 @@
     }
   }
 
+  // ---------- 3) Reciclar ----------
+
+  // Nível do item: o título traz "Nome · nv 85 — clique para destruir"; senão, o selo .lv.
+  function itemLevel(it) {
+    const m = (it.title || '').match(/\bnv\.?\s*(\d+)/i);
+    if (m) return +m[1];
+    const lv = it.querySelector('.lv');
+    return lv && /^\d+$/.test(lv.textContent.trim()) ? +lv.textContent.trim() : NaN;
+  }
+
+  // Itens da grade atual que podem ser reciclados. O jogo já esconde favoritos,
+  // equipados e itens com gemas desta grade; checamos de novo por segurança.
+  function recycleCandidates() {
+    return [...document.querySelectorAll('.alx-grid button.ibox')].filter((it) => {
+      if (it.disabled || it.querySelector('.fav-mark, .gem-mark')) return false;
+      const lv = itemLevel(it);
+      return Number.isFinite(lv) && lv < cfg.recycleMaxLevel;
+    });
+  }
+
+  function alxPicks() {
+    return [...document.querySelectorAll('button.alx-pick')];
+  }
+
+  // Se o jogo pedir confirmação (opção "Confirmar ao destruir Raro ou melhor"), confirma.
+  async function confirmDestroyIfAsked() {
+    const dlg = await waitFor(() => openDialogs()[0], 600, 100);
+    if (!dlg) return;
+    const btn = [...dlg.querySelectorAll('button:not([disabled])')].find((b) => {
+      const t = norm(b.textContent);
+      return /destruir|reciclar|confirmar|sim/.test(t) && !/fechar|cancelar|voltar|nao/.test(t);
+    });
+    if (btn) btn.click();
+    else await closeAllDialogs();
+    await sleep(300);
+  }
+
+  // dryRun: só lista o que seria reciclado, sem clicar em nenhum item.
+  async function runRecycle({ dryRun = false } = {}) {
+    if (!dryRun) {
+      lastRecycleRunAt = Date.now();
+      chrome.storage.local.set({ [K('lastRecycleRunAt')]: lastRecycleRunAt });
+    }
+    const plan = [];
+    let destroyed = 0;
+    try {
+      setStatus(`${dryRun ? 'Simulação' : 'Reciclar'}: abrindo Alquimia`, 'recycleStatus');
+      const alxTab = findTab('Alquimia');
+      if (!alxTab) throw new Error('Aba "Alquimia" não encontrada');
+      alxTab.click();
+      const modeBtn = await waitFor(() =>
+        [...document.querySelectorAll('.alx-modes > button')].find((b) => norm(b.textContent) === 'reciclar')
+      );
+      if (!modeBtn) throw new Error('Modo "Reciclar" da Alquimia não encontrado');
+      modeBtn.click();
+      await sleep(500);
+
+      for (const piece of RECYCLE_PIECES) {
+        const pieceBtn = await waitFor(() => alxPicks().find((b) => b.title === piece));
+        if (!pieceBtn) throw new Error(`Peça "${piece}" não encontrada na Alquimia`);
+        pieceBtn.click();
+        await sleep(400);
+
+        const rarityNames = alxPicks()
+          .filter((b) => !RECYCLE_PIECES.includes(b.title) && !b.disabled)
+          .map((b) => (norm(b.textContent).match(/^[a-z]+/) || [])[0])
+          .filter((r) => r && cfg[RECYCLE_RARITIES[r]]);
+
+        for (const rarity of rarityNames) {
+          const rarityBtn = () =>
+            alxPicks().find((b) => !RECYCLE_PIECES.includes(b.title) && (norm(b.textContent).match(/^[a-z]+/) || [])[0] === rarity);
+          const rb = rarityBtn();
+          if (!rb || rb.disabled) continue;
+          rb.click();
+          await sleep(400);
+
+          if (dryRun) {
+            for (const it of recycleCandidates()) plan.push(`${piece} · ${rarity} · ${it.title.split(' — ')[0]}`);
+            continue;
+          }
+
+          // Destrói um por vez; a grade é recriada a cada clique, então busca de novo.
+          for (let guard = 0; guard < 300; guard++) {
+            const it = recycleCandidates()[0];
+            if (!it) break;
+            const label = it.title.split(' — ')[0];
+            const countBefore = document.querySelectorAll('.alx-grid button.ibox').length;
+            it.click();
+            await confirmDestroyIfAsked();
+            const gone = await waitFor(
+              () => !it.isConnected || document.querySelectorAll('.alx-grid button.ibox').length < countBefore,
+              4000,
+              150
+            );
+            if (!gone) throw new Error(`O item "${label}" não foi destruído`);
+            destroyed++;
+            plan.push(`${piece} · ${rarity} · ${label}`);
+            await sleep(250);
+            // Se a raridade sumiu da seleção após destruir, reseleciona.
+            if (!document.querySelector('.alx-grid')) {
+              const again = rarityBtn();
+              if (!again || again.disabled) break;
+              again.click();
+              await sleep(400);
+            }
+          }
+        }
+      }
+
+      await closeAllDialogs();
+      if (dryRun) chrome.storage.local.set({ [K('recyclePreview')]: { at: Date.now(), items: plan } });
+      setStatus(
+        dryRun
+          ? `Simulação: ${plan.length} item(ns) seriam reciclados (nível < ${cfg.recycleMaxLevel})`
+          : `Reciclados ${destroyed} item(ns) com nível < ${cfg.recycleMaxLevel}`,
+        'recycleStatus'
+      );
+    } catch (e) {
+      setStatus(`Reciclar — erro (${destroyed} reciclados antes): ${e.message}`, 'recycleStatus');
+      notify('Game Forge: erro ao reciclar', e.message);
+      await closeAllDialogs().catch(() => {});
+    }
+    return plan;
+  }
+
   // ---------- agendamento ----------
 
   async function tick() {
@@ -337,6 +487,12 @@
     // 2) Gemas
     if (cfg.gemsEnabled && Date.now() - lastGemsRunAt >= Math.max(1, cfg.gemsIntervalMin) * 60000) {
       await withLock(runGems);
+      return;
+    }
+
+    // 3) Reciclar
+    if (cfg.recycleEnabled && Date.now() - lastRecycleRunAt >= Math.max(1, cfg.recycleIntervalMin) * 60000) {
+      await withLock(() => runRecycle());
     }
   }
 
@@ -351,7 +507,7 @@
     account = acc;
     lastRunAt = 0;
     notifiedLowSpace = false;
-    const local = await chrome.storage.local.get([K('cfg'), K('lastGemsRunAt')]);
+    const local = await chrome.storage.local.get([K('cfg'), K('lastGemsRunAt'), K('lastRecycleRunAt')]);
     let accCfg = local[K('cfg')];
     if (!accCfg) {
       const legacy = await chrome.storage.sync.get(DEFAULTS).catch(() => DEFAULTS);
@@ -360,6 +516,7 @@
     }
     cfg = { ...DEFAULTS, ...accCfg };
     lastGemsRunAt = local[K('lastGemsRunAt')] || 0;
+    lastRecycleRunAt = local[K('lastRecycleRunAt')] || 0;
     log(`conta detectada: ${account}`);
     schedule();
   }
@@ -380,12 +537,18 @@
   // Mensagens do popup
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
     if (!msg) return;
-    if (msg.type === 'runNow' || msg.type === 'runGemsNow') {
+    const runners = {
+      runNow: (bag) => runForge(bag),
+      runGemsNow: () => runGems(),
+      runRecycleNow: () => runRecycle(),
+      recyclePreview: () => runRecycle({ dryRun: true }),
+    };
+    if (runners[msg.type]) {
       if (!account) return reply({ ok: false, error: 'Conta ainda não detectada nesta aba.' });
       const bag = readBag();
       if (!bag) return reply({ ok: false, error: 'Abra a página do personagem (aba com a Mochila).' });
       if (running) return reply({ ok: false, error: 'Já está rodando.' });
-      withLock(() => (msg.type === 'runNow' ? runForge(bag) : runGems()));
+      withLock(() => runners[msg.type](bag));
       reply({ ok: true });
     } else if (msg.type === 'getState') {
       reply({ account, bag: readBag() });
