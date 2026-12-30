@@ -52,12 +52,13 @@
     // Aprimorar
     enhanceEnabled: false,  // destrói itens: vem desligado
     enhanceIntervalMin: 15,
-    enhancePiece: 'Arma',
+    enhancePieces: ['Arma'],
     enhanceLevel: '',
     enhanceRarities: [0, 1, 2],
   };
 
   // Cor da raridade no jogo: classe "rbg-N" do item → nome
+  const ENHANCE_PIECES = ['Arma', 'Elmo', 'Armadura', 'Anel'];
   const RARITY_NAMES = ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário', 'Evento', 'Imortal', 'Arcano', 'Celestial'];
 
   // "300+" → nível ≥ 300; "300-" → nível ≤ 300; "200-300" → entre; vazio → qualquer.
@@ -700,99 +701,115 @@
 
   // ---------- 5) Aprimorar ----------
 
-  // O item que sobe de nível é SEMPRE o primeiro da lista "1. Item que sobe de nível".
-  // Os itens destruídos (até 30) são os da lista 2 com raridade e nível escolhidos.
+  // Para cada tipo marcado, o item que sobe de nível é SEMPRE o primeiro da lista
+  // "1. Item que sobe de nível". Os destruídos (até 30) são os da lista 2 com
+  // raridade e nível escolhidos.
   async function runEnhance({ dryRun = false } = {}) {
     if (!dryRun) {
       lastEnhanceRunAt = Date.now();
       chrome.storage.local.set({ [K('lastEnhanceRunAt')]: lastEnhanceRunAt });
     }
-    const plan = [];
+    const preview = [];
+    const done = [];
     try {
       const range = parseLevelRange(cfg.enhanceLevel);
       if (!range) throw new Error(`Faixa de nível inválida: "${cfg.enhanceLevel}"`);
       const rarities = new Set(cfg.enhanceRarities || []);
       if (!rarities.size) throw new Error('Nenhuma raridade marcada para aprimorar');
+      const pieces = (cfg.enhancePieces || []).filter((p) => ENHANCE_PIECES.includes(p));
+      if (!pieces.length) throw new Error('Nenhum tipo marcado para aprimorar');
       setStatus(`${dryRun ? 'Simulação' : 'Aprimorar'}: abrindo a aba Aprimorar`, 'enhanceStatus');
       const tab = findTab('Aprimorar');
       if (!tab) throw new Error('Aba "Aprimorar" não encontrada');
       tab.click();
-      const area = () => document.querySelector('.tabs.main-tabs').parentElement;
-      const piece = await waitFor(() =>
-        [...area().querySelectorAll('.tabs:not(.main-tabs) > button')].find((b) => norm(b.textContent) === norm(cfg.enhancePiece))
-      );
-      if (!piece) throw new Error(`Tipo "${cfg.enhancePiece}" não encontrado no Aprimorar`);
-      piece.click();
       await sleep(600);
-      const cols = () => {
-        const pk = area().querySelector('.tm-pick');
-        return pk ? [...pk.children] : [];
-      };
-      const target = await waitFor(() => cols()[0] && cols()[0].querySelector('button.ibox'));
-      if (!target) {
-        setStatus(`Aprimorar: nenhum item de ${cfg.enhancePiece}`, 'enhanceStatus');
-        return plan;
+      for (const piece of pieces) {
+        const r = await enhanceOne(piece, range, rarities, dryRun);
+        if (dryRun) preview.push(...r.lines);
+        done.push(r.summary);
       }
-      const targetName = `${target.title} nv ${boxLevel(target)}`;
-      if (!target.classList.contains('sel')) target.click();
-      await sleep(700);
-
-      const wanted = () =>
-        [...(cols()[1] ? cols()[1].querySelectorAll('button.ibox') : [])].filter(
-          (it) => !isProtected(it) && rarities.has(itemRarity(it)) && inRange(range, boxLevel(it))
-        );
-      const clearBtn = [...area().querySelectorAll('button')].find((b) => norm(b.textContent) === 'limpar');
-      if (clearBtn) {
-        clearBtn.click();
-        await sleep(300);
-      }
-      const label = (it) => `${RARITY_NAMES[itemRarity(it)] || '?'} · ${it.title} nv ${boxLevel(it)}`;
-      if (dryRun) {
-        for (const it of wanted().slice(0, 30)) plan.push(label(it)); // não marca nada
-      } else {
-        for (let guard = 0; guard < 30; guard++) {
-          const it = wanted().find((b) => !b.classList.contains('sel'));
-          if (!it) break;
-          plan.push(label(it));
-          it.click();
-          await sleep(150);
-        }
-      }
-      if (dryRun) {
-        chrome.storage.local.set({ [K('enhancePreview')]: { at: Date.now(), items: [`Sobe: ${targetName}`, ...plan] } });
-        setStatus(`Simulação: ${targetName} receberia ${plan.length} item(ns)`, 'enhanceStatus');
-        return plan;
-      }
-      if (!plan.length) {
-        setStatus(`Aprimorar: nada para destruir (${rangeLabel(cfg.enhanceLevel)})`, 'enhanceStatus');
-        return plan;
-      }
-      const calc = [...area().querySelectorAll('button')].find((b) => norm(b.textContent) === 'calcular');
-      if (!calc) throw new Error('Botão "Calcular" não encontrado');
-      calc.click();
-      const go = await waitFor(
-        () => [...area().querySelectorAll('button:not([disabled])')].find((b) => norm(b.textContent).startsWith('aprimorar')),
-        8000
-      );
-      if (!go) throw new Error('Botão "Aprimorar" não apareceu depois de Calcular');
-      const lvBefore = boxLevel(target);
-      go.click();
-      await confirmDialogIfAsked(/aprimorar|destruir|confirmar|sim/, 2500);
-      await waitFor(() => wanted().length < plan.length || !openDialogs().length, 10000, 300);
-      await sleep(1000);
-      await closeAllDialogs();
-      const t2 = cols()[0] && cols()[0].querySelector('button.ibox');
-      setStatus(
-        `Aprimorado ${targetName}${t2 ? ` → nv ${boxLevel(t2)}` : ''} com ${plan.length} item(ns)` +
-          (t2 && boxLevel(t2) === lvBefore ? ' (nível igual, ganhou XP)' : ''),
-        'enhanceStatus'
-      );
+      if (dryRun) chrome.storage.local.set({ [K('enhancePreview')]: { at: Date.now(), items: preview } });
+      setStatus(`${dryRun ? 'Simulação: ' : ''}${done.join(' · ')}`, 'enhanceStatus');
     } catch (e) {
-      setStatus('Aprimorar — erro: ' + e.message, 'enhanceStatus');
+      setStatus(`Aprimorar — erro${done.length ? ` (feito: ${done.join(' · ')})` : ''}: ${e.message}`, 'enhanceStatus');
       notify('Game Forge: erro ao aprimorar', e.message);
       await closeAllDialogs().catch(() => {});
     }
-    return plan;
+    return preview;
+  }
+
+  async function enhanceOne(pieceName, range, rarities, dryRun) {
+    const area = () => document.querySelector('.tabs.main-tabs').parentElement;
+    // Botões da área, sem as abas principais (a aba também se chama "Aprimorar").
+    const areaButtons = () => [...area().querySelectorAll('button')].filter((b) => !b.closest('.main-tabs'));
+    const piece = await waitFor(() =>
+      [...area().querySelectorAll('.tabs:not(.main-tabs) > button')].find((b) => norm(b.textContent) === norm(pieceName))
+    );
+    if (!piece) throw new Error(`Tipo "${pieceName}" não encontrado no Aprimorar`);
+    piece.click();
+    await sleep(700);
+    const cols = () => {
+      const pk = area().querySelector('.tm-pick');
+      return pk ? [...pk.children] : [];
+    };
+    const target = await waitFor(() => cols()[0] && cols()[0].querySelector('button.ibox'), 3000);
+    if (!target) return { lines: [], summary: `${pieceName}: nenhum item` };
+    const targetName = `${target.title} nv ${boxLevel(target)}`;
+    if (!target.classList.contains('sel')) target.click();
+    await sleep(700);
+
+    const wanted = () =>
+      [...(cols()[1] ? cols()[1].querySelectorAll('button.ibox') : [])].filter(
+        (it) => !isProtected(it) && rarities.has(itemRarity(it)) && inRange(range, boxLevel(it))
+      );
+    const clearBtn = areaButtons().find((b) => norm(b.textContent) === 'limpar');
+    if (clearBtn) {
+      clearBtn.click();
+      await sleep(300);
+    }
+    const label = (it) => `${RARITY_NAMES[itemRarity(it)] || '?'} · ${it.title} nv ${boxLevel(it)}`;
+    const plan = [];
+    if (dryRun) {
+      for (const it of wanted().slice(0, 30)) plan.push(label(it)); // não marca nada
+      return {
+        lines: [`${pieceName} — sobe: ${targetName}`, ...plan.map((l) => `${pieceName} · ${l}`)],
+        summary: `${pieceName}: ${targetName} receberia ${plan.length} item(ns)`,
+      };
+    }
+    for (let guard = 0; guard < 30; guard++) {
+      const it = wanted().find((b) => !b.classList.contains('sel'));
+      if (!it) break;
+      plan.push(label(it));
+      it.click();
+      await sleep(150);
+    }
+    if (!plan.length) return { lines: [], summary: `${pieceName}: nada para destruir` };
+
+    const calc = areaButtons().find((b) => norm(b.textContent) === 'calcular');
+    if (!calc) throw new Error('Botão "Calcular" não encontrado');
+    calc.click();
+    // Depois de Calcular aparece o botão vermelho "Aprimorar..."
+    const go = await waitFor(
+      () => areaButtons().find((b) => !b.disabled && /^aprimorar/.test(norm(b.textContent))),
+      8000
+    );
+    if (!go) throw new Error('Botão "Aprimorar..." não apareceu depois de Calcular');
+    const lvBefore = boxLevel(target);
+    go.click();
+    await confirmDialogIfAsked(/aprimorar|destruir|confirmar|sim|continuar/, 3000);
+    // Terminou quando os itens marcados somem da lista 2.
+    const gone = await waitFor(() => wanted().length <= Math.max(0, plan.length - 1) || !cols()[1], 15000, 300);
+    await sleep(1000);
+    await closeAllDialogs();
+    if (!gone) throw new Error(`${pieceName}: o jogo não destruiu os itens (clique em "Aprimorar..." sem efeito)`);
+    const t2 = cols()[0] && cols()[0].querySelector('button.ibox');
+    const lvAfter = t2 ? boxLevel(t2) : NaN;
+    return {
+      lines: [],
+      summary:
+        `${pieceName}: ${targetName}${Number.isFinite(lvAfter) ? ` → nv ${lvAfter}` : ''} com ${plan.length} item(ns)` +
+        (lvAfter === lvBefore ? ' (ganhou XP)' : ''),
+    };
   }
 
   // ---------- agendamento ----------

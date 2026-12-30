@@ -26,19 +26,26 @@ const DEFAULTS = {
   sellRarities: [0, 1, 2],
   enhanceEnabled: false,
   enhanceIntervalMin: 15,
-  enhancePiece: 'Arma',
+  enhancePieces: ['Arma'],
   enhanceLevel: '',
   enhanceRarities: [0, 1, 2],
 };
 // Mesma ordem das classes "rbg-N" do jogo (ver content.js)
 const RARITY_NAMES = ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário', 'Evento', 'Imortal', 'Arcano', 'Celestial'];
-const ARRAY_KEYS = ['sellRarities', 'enhanceRarities'];
+// Listas de caixas: chave da config → opções. Raridades guardam o índice; tipos, o nome.
+const RARITY_OPTS = RARITY_NAMES.map((name, i) => ({ name, value: i }));
+const LIST_OPTIONS = {
+  sellRarities: RARITY_OPTS,
+  enhanceRarities: RARITY_OPTS,
+  enhancePieces: ['Arma', 'Elmo', 'Armadura', 'Anel'].map((name) => ({ name, value: name })),
+};
+const ARRAY_KEYS = Object.keys(LIST_OPTIONS);
 const $ = (id) => document.getElementById(id);
 
-// Caixas de raridade de Vender e Aprimorar: id "<chave>-<índice>"
-for (const box of document.querySelectorAll('[data-rarities]')) {
-  const key = box.dataset.rarities;
-  RARITY_NAMES.forEach((name, i) => {
+// Caixas de Vender e Aprimorar: id "<chave>-<posição>"
+for (const box of document.querySelectorAll('[data-options]')) {
+  const key = box.dataset.options;
+  LIST_OPTIONS[key].forEach(({ name }, i) => {
     const label = document.createElement('label');
     label.textContent = name + ' ';
     const input = document.createElement('input');
@@ -123,7 +130,7 @@ async function loadConfig() {
   const cfg = { ...DEFAULTS, ...(got[K('cfg')] || {}) };
   for (const k of Object.keys(DEFAULTS)) {
     if (ARRAY_KEYS.includes(k)) {
-      RARITY_NAMES.forEach((_, i) => ($(`${k}-${i}`).checked = (cfg[k] || []).includes(i)));
+      LIST_OPTIONS[k].forEach(({ value }, i) => ($(`${k}-${i}`).checked = (cfg[k] || []).includes(value)));
       continue;
     }
     const el = $(k);
@@ -142,9 +149,9 @@ async function saveKey(k, value) {
 
 for (const k of Object.keys(DEFAULTS)) {
   if (ARRAY_KEYS.includes(k)) {
-    RARITY_NAMES.forEach((_, i) =>
+    LIST_OPTIONS[k].forEach((_, i) =>
       $(`${k}-${i}`).addEventListener('change', () =>
-        saveKey(k, RARITY_NAMES.map((_, j) => j).filter((j) => $(`${k}-${j}`).checked))
+        saveKey(k, LIST_OPTIONS[k].filter((_, j) => $(`${k}-${j}`).checked).map((o) => o.value))
       )
     );
     continue;
@@ -202,7 +209,7 @@ bindConfirmRun(
   'runEnhanceNow',
   'enhanceStatus',
   () =>
-    `Aprimorar o PRIMEIRO item de ${$('enhancePiece').value} destruindo até 30 itens de nível ${lvl('enhanceLevel')} das raridades marcadas? Não dá para desfazer.`
+    `Aprimorar o PRIMEIRO item de ${LIST_OPTIONS.enhancePieces.filter((_, i) => $(`enhancePieces-${i}`).checked).map((o) => o.name).join(', ') || 'nenhum tipo'} destruindo até 30 itens de nível ${lvl('enhanceLevel')} das raridades marcadas? Não dá para desfazer.`
 );
 
 // ---------- inicialização ----------

@@ -72,7 +72,7 @@
     <label title="300+ = nível 300 ou mais · 300- = até 300 · 200-300 = entre · vazio = qualquer">Nível dos itens <input type="text" id="sellLevel" placeholder="ex: 300-"></label>
     <label>Vender a cada (min) <input type="number" id="sellIntervalMin" min="1"></label>
     <div class="info">Raridades (favoritos e itens com gemas nunca entram):</div>
-    <div class="rarities" data-rarities="sellRarities"></div>
+    <div class="rarities" data-options="sellRarities"></div>
     <button id="sellSimulate" class="ghost">Simular (só lista)</button>
     <button id="runSellNow">Vender agora</button>
     <div class="info" id="sellStatus"></div>
@@ -80,16 +80,13 @@
 
     <h2>Aprimorar</h2>
     <label title="Destrói itens para dar XP a outro. Não dá para desfazer.">Ativado <input type="checkbox" id="enhanceEnabled"></label>
-    <label>Tipo
-      <select id="enhancePiece">
-        <option>Arma</option><option>Elmo</option><option>Armadura</option><option>Anel</option>
-      </select>
-    </label>
-    <div class="warn">O item aprimorado é sempre o PRIMEIRO da lista "Item que sobe de nível" do tipo escolhido.</div>
+    <div class="info">Tipos a aprimorar:</div>
+    <div class="rarities" data-options="enhancePieces"></div>
+    <div class="warn">Em cada tipo marcado, o item aprimorado é sempre o PRIMEIRO da lista "Item que sobe de nível".</div>
     <label title="300+ = nível 300 ou mais · 300- = até 300 · 200-300 = entre · vazio = qualquer">Nível dos itens destruídos <input type="text" id="enhanceLevel" placeholder="vazio = qualquer"></label>
     <label>Aprimorar a cada (min) <input type="number" id="enhanceIntervalMin" min="1"></label>
     <div class="info">Raridades dos itens destruídos (até 30 por vez):</div>
-    <div class="rarities" data-rarities="enhanceRarities"></div>
+    <div class="rarities" data-options="enhanceRarities"></div>
     <button id="enhanceSimulate" class="ghost">Simular (só lista)</button>
     <button id="runEnhanceNow">Aprimorar agora</button>
     <div class="info" id="enhanceStatus"></div>

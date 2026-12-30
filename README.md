@@ -40,7 +40,7 @@ Extensão de navegador (Chrome/Edge, Manifest V3) que automatiza tarefas repetit
 - Favoritos e itens com gemas nunca são vendidos. **Simular (só lista)** mostra o que seria vendido.
 
 ### Aprimorar
-- A cada N minutos (padrão 15), abre **Aprimorar**, escolhe o tipo (Arma, Elmo, Armadura ou Anel),
+- A cada N minutos (padrão 15), abre **Aprimorar**, para cada tipo marcado (Arma, Elmo, Armadura e/ou Anel),
   seleciona **o primeiro item** da lista "Item que sobe de nível" e marca para destruir até 30 itens
   das raridades e faixa de nível escolhidas (vazio = qualquer nível). Depois clica em **Calcular** e **Aprimorar**.
 - ⚠️ O jogo não deixa escolher o item de outro jeito: o aprimorado é **sempre o primeiro da lista**.
@@ -87,7 +87,7 @@ Clique no ícone da extensão com a aba do jogo ativa:
 | Vender a cada (min) | 5 |
 | Vender: raridades | Comum, Incomum, Raro |
 | Aprimorar: ativado | não |
-| Aprimorar: tipo | Arma |
+| Aprimorar: tipos | Arma |
 | Aprimorar: nível dos destruídos | vazio (qualquer) |
 | Aprimorar a cada (min) | 15 |
 | Aprimorar: raridades destruídas | Comum, Incomum, Raro |
