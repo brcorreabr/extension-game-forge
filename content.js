@@ -797,11 +797,33 @@
     const lvBefore = boxLevel(target);
     go.click();
     await confirmDialogIfAsked(/aprimorar|destruir|confirmar|sim|continuar/, 3000);
-    // Terminou quando os itens marcados somem da lista 2.
-    const gone = await waitFor(() => wanted().length <= Math.max(0, plan.length - 1) || !cols()[1], 15000, 300);
-    await sleep(1000);
+    // Ao terminar, o jogo mostra por cima "<item> recebeu experiência" com um
+    // botão "Fechar" (não é um [role=dialog]). Espera essa tela e fecha.
+    const nearText = (el) => {
+      // Sobe alguns níveis até achar o bloco com a mensagem do resultado.
+      for (let p = el.parentElement, i = 0; p && i < 6; p = p.parentElement, i++) {
+        const t = norm(p.innerText || '');
+        if (t.length > 20) return t;
+      }
+      return '';
+    };
+    const resultClose = () =>
+      [...document.querySelectorAll('button')].find(
+        (b) =>
+          norm(b.textContent) === 'fechar' &&
+          b.offsetParent !== null &&
+          /recebeu experiencia|subiu/.test(nearText(b))
+      );
+    const doneBtn = await waitFor(() => resultClose(), 15000, 300);
+    if (doneBtn) {
+      await sleep(600);
+      doneBtn.click();
+      await sleep(500);
+      const again = resultClose(); // caso a tela tenha sido recriada
+      if (again) again.click();
+    }
     await closeAllDialogs();
-    if (!gone) throw new Error(`${pieceName}: o jogo não destruiu os itens (clique em "Aprimorar..." sem efeito)`);
+    if (!doneBtn) throw new Error(`${pieceName}: o jogo não mostrou o resultado do aprimorar`);
     const t2 = cols()[0] && cols()[0].querySelector('button.ibox');
     const lvAfter = t2 ? boxLevel(t2) : NaN;
     return {
