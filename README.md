@@ -1,6 +1,14 @@
-# Game Forge Helper
+# <img src="icon.png" width="32" alt=""> Game Forge Helper
 
 Extensão de navegador (Chrome/Edge, Manifest V3) que automatiza tarefas repetitivas da tela de personagem de um jogo de navegador: fusão de itens quando a mochila enche, upgrade periódico de gemas, reciclagem, venda e aprimoramento de itens por raridade e nível.
+
+## Telas
+
+O popup da extensão, com os valores padrão e uma conta de exemplo:
+
+| Forja e gemas | Reciclar | Vender | Aprimorar |
+| :---: | :---: | :---: | :---: |
+| <img src="imagens/popup-forja-gemas.png" width="260" alt="Popup: opções de Forja e Gemas"> | <img src="imagens/popup-reciclar.png" width="260" alt="Popup: opções de Reciclar"> | <img src="imagens/popup-vender.png" width="260" alt="Popup: opções de Vender"> | <img src="imagens/popup-aprimorar.png" width="260" alt="Popup: opções de Aprimorar"> |
 
 ## Funcionalidades
 
@@ -63,6 +71,8 @@ Cada aba é tratada pela conta logada nela: configuração, status e timers fica
    **Usar o site desta aba**. Aceite a permissão para o site.
    (O site não fica fixo no código; para mudar, use **Trocar site do jogo** no popup.)
 
+   <img src="imagens/popup-site.png" width="260" alt="Popup no primeiro uso, com o botão Usar o site desta aba">
+
 ## Configuração
 
 Clique no ícone da extensão com a aba do jogo ativa:
@@ -101,3 +111,5 @@ Os botões **… agora** executam a rotina na hora (Reciclar, Vender e Aprimorar
 - `content.js` — lógica que roda na página do jogo
 - `background.js` — registro do script no site escolhido e notificações
 - `popup.html` / `popup.js` — escolha do site e configuração por conta
+- `icon.png` — ícone da extensão
+- `imagens/` — capturas do popup usadas neste README
