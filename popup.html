@@ -15,6 +15,8 @@
     .rarities { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
     .rarities label { margin: 4px 0; }
     .preview { max-height: 160px; overflow: auto; padding-left: 20px; margin: 6px 0 0; }
+    input[type=text], select { width: 90px; background: #2a2645; color: inherit; border: 1px solid #4a4470; padding: 3px; }
+    .warn { font-size: 12px; color: #ff4d5e; font-weight: 600; margin: 6px 0; }
   </style>
 </head>
 <body>
@@ -34,6 +36,8 @@
     <label>Verificar a cada (s) <input type="number" id="intervalSec" min="5"></label>
     <label>Espera entre fusões (s) <input type="number" id="cooldownSec" min="10"></label>
     <label title="A fusão de Épicos pode falhar: você perde os itens e o ouro.">Incluir itens Épicos (risco de perda) <input type="checkbox" id="includeEpics"></label>
+    <label title="300+ = nível 300 ou mais · 300- = até 300 · 200-300 = entre. Vazio = Fundir tudo normal.">Nível dos itens forjados <input type="text" id="forgeLevel" placeholder="ex: 300+"></label>
+    <div class="info">Com nível definido, forja grupo a grupo só com itens da faixa e pula forjas arriscadas (com roleta).</div>
     <button id="runNow">Forjar agora</button>
     <div class="info" id="bag"></div>
     <div class="info" id="status"></div>
@@ -62,6 +66,31 @@
     <button id="runRecycleNow">Reciclar agora</button>
     <div class="info" id="recycleStatus"></div>
     <ol class="info preview" id="recyclePreview" hidden></ol>
+
+    <h2>Vender</h2>
+    <label title="Vende itens da Mochila. Não dá para desfazer.">Ativado <input type="checkbox" id="sellEnabled"></label>
+    <label title="300+ = nível 300 ou mais · 300- = até 300 · 200-300 = entre · vazio = qualquer">Nível dos itens <input type="text" id="sellLevel" placeholder="ex: 300-"></label>
+    <label>Vender a cada (min) <input type="number" id="sellIntervalMin" min="1"></label>
+    <div class="info">Raridades (favoritos e itens com gemas nunca entram):</div>
+    <div class="rarities" data-options="sellRarities"></div>
+    <button id="sellSimulate" class="ghost">Simular (só lista)</button>
+    <button id="runSellNow">Vender agora</button>
+    <div class="info" id="sellStatus"></div>
+    <ol class="info preview" id="sellPreview" hidden></ol>
+
+    <h2>Aprimorar</h2>
+    <label title="Destrói itens para dar XP a outro. Não dá para desfazer.">Ativado <input type="checkbox" id="enhanceEnabled"></label>
+    <div class="info">Tipos a aprimorar:</div>
+    <div class="rarities" data-options="enhancePieces"></div>
+    <div class="warn">Em cada tipo marcado, o item aprimorado é sempre o PRIMEIRO da lista "Item que sobe de nível".</div>
+    <label title="300+ = nível 300 ou mais · 300- = até 300 · 200-300 = entre · vazio = qualquer">Nível dos itens destruídos <input type="text" id="enhanceLevel" placeholder="vazio = qualquer"></label>
+    <label>Aprimorar a cada (min) <input type="number" id="enhanceIntervalMin" min="1"></label>
+    <div class="info">Raridades dos itens destruídos (até 30 por vez):</div>
+    <div class="rarities" data-options="enhanceRarities"></div>
+    <button id="enhanceSimulate" class="ghost">Simular (só lista)</button>
+    <button id="runEnhanceNow">Aprimorar agora</button>
+    <div class="info" id="enhanceStatus"></div>
+    <ol class="info preview" id="enhancePreview" hidden></ol>
   </section>
 
   <div class="info" id="msg"></div>

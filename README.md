@@ -1,6 +1,14 @@
-# Game Forge Helper
+# <img src="icon.png" width="32" alt=""> Game Forge Helper
 
-Extensão de navegador (Chrome/Edge, Manifest V3) que automatiza tarefas repetitivas da tela de personagem de um jogo de navegador: fusão de itens quando a mochila enche, upgrade periódico de gemas e reciclagem de itens de nível baixo.
+Extensão de navegador (Chrome/Edge, Manifest V3) que automatiza tarefas repetitivas da tela de personagem de um jogo de navegador: fusão de itens quando a mochila enche, upgrade periódico de gemas, reciclagem, venda e aprimoramento de itens por raridade e nível.
+
+## Telas
+
+O popup da extensão, com os valores padrão e uma conta de exemplo:
+
+| Forja e gemas | Reciclar | Vender | Aprimorar |
+| :---: | :---: | :---: | :---: |
+| <img src="imagens/popup-forja-gemas.png" width="260" alt="Popup: opções de Forja e Gemas"> | <img src="imagens/popup-reciclar.png" width="260" alt="Popup: opções de Reciclar"> | <img src="imagens/popup-vender.png" width="260" alt="Popup: opções de Vender"> | <img src="imagens/popup-aprimorar.png" width="260" alt="Popup: opções de Aprimorar"> |
 
 ## Funcionalidades
 
@@ -10,6 +18,12 @@ Extensão de navegador (Chrome/Edge, Manifest V3) que automatiza tarefas repetit
   **"Só o que já dá para forjar"** esteja ativado, ajusta **"Incluir itens Épicos"**
   (em ⚙ Configurar o Fundir tudo) conforme a opção da conta, clica em **Fundir tudo**, confirma o aviso e fecha as modais.
 - Se depois de fundir o espaço livre continuar abaixo do limite, envia uma **notificação do navegador**.
+- **Nível dos itens forjados** (opcional): com uma faixa definida, em vez do Fundir tudo a extensão
+  forja grupo a grupo usando só itens dentro da faixa (troca na janela da Forja os que estiverem fora).
+  Forjas arriscadas, com roleta (**Forjar (arriscado)**), são sempre puladas.
+
+**Faixas de nível** (usadas na forja, na venda e no aprimorar): `300+` = nível 300 ou mais,
+`300-` = até 300, `200-300` = entre 200 e 300, vazio = qualquer nível.
 
 ### Upar gemas
 - A cada N minutos (padrão 15), abre **Gemas e Sigilos → Gemas**, ajusta
@@ -28,6 +42,19 @@ Extensão de navegador (Chrome/Edge, Manifest V3) que automatiza tarefas repetit
 > ⚠️ Reciclar destrói o item e não tem como desfazer. A rotina vem **desligada**, e por padrão
 > só Comum, Incomum e Raro estão marcados.
 
+### Vender
+- A cada N minutos (padrão 5), abre a **Mochila**, passa por todos os baús e, no modo **Selecionar**,
+  marca os itens das **raridades marcadas** dentro da **faixa de nível** (padrão `300-`) e clica em **Vender**.
+- Favoritos e itens com gemas nunca são vendidos. **Simular (só lista)** mostra o que seria vendido.
+
+### Aprimorar
+- A cada N minutos (padrão 15), abre **Aprimorar**, para cada tipo marcado (Arma, Elmo, Armadura e/ou Anel),
+  seleciona **o primeiro item** da lista "Item que sobe de nível" e marca para destruir até 30 itens
+  das raridades e faixa de nível escolhidas (vazio = qualquer nível). Depois clica em **Calcular** e **Aprimorar**.
+- ⚠️ O jogo não deixa escolher o item de outro jeito: o aprimorado é **sempre o primeiro da lista**.
+
+> ⚠️ Vender e Aprimorar não têm como desfazer. As duas rotinas vêm **desligadas**.
+
 ### Várias contas
 Cada aba é tratada pela conta logada nela: configuração, status e timers ficam separados por conta.
 
@@ -43,6 +70,8 @@ Cada aba é tratada pela conta logada nela: configuração, status e timers fica
 4. Abra a página do personagem do jogo, clique no ícone da extensão e em
    **Usar o site desta aba**. Aceite a permissão para o site.
    (O site não fica fixo no código; para mudar, use **Trocar site do jogo** no popup.)
+
+   <img src="imagens/popup-site.png" width="260" alt="Popup no primeiro uso, com o botão Usar o site desta aba">
 
 ## Configuração
 
@@ -62,9 +91,19 @@ Clique no ícone da extensão com a aba do jogo ativa:
 | Reciclar nível abaixo de | 250 |
 | Reciclar a cada (min) | 30 |
 | Raridades recicladas | Comum, Incomum, Raro |
+| Nível dos itens forjados | vazio (Fundir tudo) |
+| Vender: ativado | não |
+| Vender: nível dos itens | 300- |
+| Vender a cada (min) | 5 |
+| Vender: raridades | Comum, Incomum, Raro |
+| Aprimorar: ativado | não |
+| Aprimorar: tipos | Arma |
+| Aprimorar: nível dos destruídos | vazio (qualquer) |
+| Aprimorar a cada (min) | 15 |
+| Aprimorar: raridades destruídas | Comum, Incomum, Raro |
 
-Os botões **Forjar agora**, **Upar gemas agora** e **Reciclar agora** executam a rotina na hora
-(o último pede confirmação). **Simular (só lista)** não destrói nada.
+Os botões **… agora** executam a rotina na hora (Reciclar, Vender e Aprimorar pedem confirmação).
+**Simular (só lista)** não vende nem destrói nada.
 
 ## Arquivos
 
@@ -72,3 +111,5 @@ Os botões **Forjar agora**, **Upar gemas agora** e **Reciclar agora** executam 
 - `content.js` — lógica que roda na página do jogo
 - `background.js` — registro do script no site escolhido e notificações
 - `popup.html` / `popup.js` — escolha do site e configuração por conta
+- `icon.png` — ícone da extensão
+- `imagens/` — capturas do popup usadas neste README
