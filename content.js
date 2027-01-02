@@ -10,13 +10,14 @@
 //    "Upar todas as gemas", confirma e fecha as modais.
 // 3) Reciclar: a cada N minutos (padrão 30), abre "Alquimia" → "Reciclar" e,
 //    para cada peça e raridade marcada, destrói os itens com nível abaixo do
-//    limite (padrão 250). Favoritos, equipados e itens com gemas nunca entram.
+//    limite (padrão 240). Favoritos, equipados e itens com gemas nunca entram.
 //    Na forja, uma faixa de nível ("300+", "300-", "200-300") troca o Fundir
 //    tudo por forjas manuais só com itens dentro da faixa (nunca as arriscadas).
 // 4) Vender: a cada N minutos (padrão 5), vende da Mochila (todos os baús) os
 //    itens das raridades marcadas dentro da faixa de nível.
 // 5) Aprimorar: a cada N minutos, no tipo escolhido, sobe o PRIMEIRO item da
 //    lista destruindo os itens das raridades e faixa de nível escolhidas.
+// 6) Desempenho: desliga por CSS os efeitos visuais do site que pesam na rolagem.
 
 (() => {
   // Pode ser injetado de novo (registro + executeScript): roda uma vez por página.
@@ -33,7 +34,7 @@
     gemsIntervalMin: 15,  // intervalo do "Upar todas as gemas"
     includeSupremes: false, // forjar Supremas pode falhar e perder gemas e ouro
     recycleEnabled: false,  // destruir itens é irreversível: vem desligado
-    recycleMaxLevel: 250,   // recicla itens com nível MENOR que este
+    recycleMaxLevel: 240,   // recicla itens com nível MENOR que este
     recycleIntervalMin: 30, // intervalo da reciclagem
     // Raridades que podem ser recicladas (as demais nunca são tocadas)
     recycleComum: true,
@@ -53,8 +54,12 @@
     enhanceEnabled: false,  // destrói itens: vem desligado
     enhanceIntervalMin: 15,
     enhancePieces: ['Arma'],
-    enhanceLevel: '',
+    enhanceLevel: '250+',
     enhanceRarities: [0, 1, 2],
+    // Desempenho (só visual)
+    perfNoFixedBg: true,     // fundo fixo: redesenha a tela toda a cada quadro da rolagem
+    perfNoNavBlur: true,     // desfoque da barra do topo
+    perfNoItemGlow: false,   // brilho pulsante de itens e gemas
   };
 
   // Cor da raridade no jogo: classe "rbg-N" do item → nome
@@ -878,6 +883,30 @@
     }
   }
 
+  // ---------- desempenho ----------
+
+  // Só as animações decorativas de itens e gemas: as das janelas (forja, roleta,
+  // aprimorar) ficam, porque o jogo pode esperar que elas terminem.
+  const PERF_CSS = {
+    perfNoFixedBg: 'body { background-attachment: scroll !important; }',
+    perfNoNavBlur: '.nav { backdrop-filter: none !important; }',
+    perfNoItemGlow: `
+      .ibox[class*="rbg-"], .iframe[class*="rbg-"], [class*="rbg-"] .iframe,
+      .ibox[class*="rbg-"]::before, .ibox[class*="rbg-"]::after,
+      .iframe[class*="rbg-"]::before, .iframe[class*="rbg-"]::after,
+      .gem, .gem-cv { animation: none !important; }`,
+  };
+
+  function applyPerf() {
+    let style = document.getElementById('game-forge-perf');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'game-forge-perf';
+      document.head.appendChild(style);
+    }
+    style.textContent = Object.keys(PERF_CSS).filter((k) => cfg[k]).map((k) => PERF_CSS[k]).join('\n');
+  }
+
   function schedule() {
     clearInterval(timer);
     timer = setInterval(tick, Math.max(5, cfg.intervalSec) * 1000);
@@ -908,6 +937,7 @@
     lastSellRunAt = local[K('lastSellRunAt')] || 0;
     lastEnhanceRunAt = local[K('lastEnhanceRunAt')] || 0;
     log(`conta detectada: ${account}`);
+    applyPerf();
     schedule();
   }
 
@@ -921,6 +951,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !account || !changes[K('cfg')]) return;
     cfg = { ...DEFAULTS, ...changes[K('cfg')].newValue };
+    applyPerf();
     schedule();
   });
 

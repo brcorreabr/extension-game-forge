@@ -11,7 +11,7 @@ const DEFAULTS = {
   gemsIntervalMin: 15,
   includeSupremes: false,
   recycleEnabled: false,
-  recycleMaxLevel: 250,
+  recycleMaxLevel: 240,
   recycleIntervalMin: 30,
   recycleComum: true,
   recycleIncomum: true,
@@ -27,8 +27,11 @@ const DEFAULTS = {
   enhanceEnabled: false,
   enhanceIntervalMin: 15,
   enhancePieces: ['Arma'],
-  enhanceLevel: '',
+  enhanceLevel: '250+',
   enhanceRarities: [0, 1, 2],
+  perfNoFixedBg: true,
+  perfNoNavBlur: true,
+  perfNoItemGlow: false,
 };
 // Mesma ordem das classes "rbg-N" do jogo (ver content.js)
 const RARITY_NAMES = ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário', 'Evento', 'Imortal', 'Arcano', 'Celestial'];
