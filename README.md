@@ -33,7 +33,7 @@ O popup da extensão, com os valores padrão e uma conta de exemplo:
 ### Reciclar itens de nível baixo
 - A cada N minutos (padrão 30), abre **Alquimia → Reciclar** e, para cada peça
   (Arma, Elmo, Armadura, Anel) e cada **raridade marcada no popup**, destrói os itens
-  com nível **abaixo do limite** (padrão 250), um por um. Se o jogo pedir confirmação
+  com nível **abaixo do limite** (padrão 240), um por um. Se o jogo pedir confirmação
   ("Confirmar ao destruir Raro ou melhor"), a extensão confirma.
 - Favoritos, equipados e itens com gemas nunca entram (o próprio jogo os esconde dessa lista,
   e a extensão confere de novo).
@@ -50,10 +50,15 @@ O popup da extensão, com os valores padrão e uma conta de exemplo:
 ### Aprimorar
 - A cada N minutos (padrão 15), abre **Aprimorar**, para cada tipo marcado (Arma, Elmo, Armadura e/ou Anel),
   seleciona **o primeiro item** da lista "Item que sobe de nível" e marca para destruir até 30 itens
-  das raridades e faixa de nível escolhidas (vazio = qualquer nível). Depois clica em **Calcular** e **Aprimorar**.
+  das raridades e faixa de nível escolhidas (padrão `250+`; vazio = qualquer nível). Depois clica em **Calcular** e **Aprimorar**.
 - ⚠️ O jogo não deixa escolher o item de outro jeito: o aprimorado é **sempre o primeiro da lista**.
 
 > ⚠️ Vender e Aprimorar não têm como desfazer. As duas rotinas vêm **desligadas**.
+
+### Desempenho
+- Desliga, por CSS, efeitos do site que pesam na rolagem e podem travar vídeos abertos em outra aba:
+  o **fundo fixo** (o que mais pesa), o **desfoque da barra do topo** e o **brilho pulsante dos itens e gemas**.
+- Só muda o visual e vale na hora, sem recarregar. As animações das janelas do jogo não são tocadas.
 
 ### Várias contas
 Cada aba é tratada pela conta logada nela: configuração, status e timers ficam separados por conta.
@@ -88,7 +93,7 @@ Clique no ícone da extensão com a aba do jogo ativa:
 | Upar todas a cada (min) | 15 |
 | Incluir gemas Supremas | não |
 | Reciclar: ativado | não |
-| Reciclar nível abaixo de | 250 |
+| Reciclar nível abaixo de | 240 |
 | Reciclar a cada (min) | 30 |
 | Raridades recicladas | Comum, Incomum, Raro |
 | Nível dos itens forjados | vazio (Fundir tudo) |
@@ -98,9 +103,12 @@ Clique no ícone da extensão com a aba do jogo ativa:
 | Vender: raridades | Comum, Incomum, Raro |
 | Aprimorar: ativado | não |
 | Aprimorar: tipos | Arma |
-| Aprimorar: nível dos destruídos | vazio (qualquer) |
+| Aprimorar: nível dos destruídos | 250+ |
 | Aprimorar a cada (min) | 15 |
 | Aprimorar: raridades destruídas | Comum, Incomum, Raro |
+| Desempenho: soltar o fundo fixo | sim |
+| Desempenho: tirar o desfoque da barra do topo | sim |
+| Desempenho: parar o brilho dos itens e gemas | não |
 
 Os botões **… agora** executam a rotina na hora (Reciclar, Vender e Aprimorar pedem confirmação).
 **Simular (só lista)** não vende nem destrói nada.
